@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  back:
+    name: Back (build + tests)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: Back
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Instalar .NET 11
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore
+        run: dotnet restore ParcelFlow.slnx
+
+      - name: Build
+        run: dotnet build ParcelFlow.slnx --no-restore --configuration Release
+
+      - name: Tests
+        run: dotnet test ParcelFlow.slnx --no-build --configuration Release
