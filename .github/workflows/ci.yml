@@ -6,9 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+# Mínimo privilegio: el GITHUB_TOKEN del workflow solo puede leer el repo.
+permissions:
+  contents: read
+
 jobs:
   back:
-    name: Back (build + tests)
+    name: Back (build + tests + Sonar)
     runs-on: ubuntu-latest
 
     defaults:
@@ -16,19 +20,58 @@ jobs:
         working-directory: Back
 
     steps:
+      # Acciones fijadas por SHA (inmutable); el comentario dice qué versión es.
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historial completo: Sonar usa git blame para saber qué código es nuevo
 
       - name: Instalar .NET 11
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '11.0.x'
+
+      - name: Instalar Java 21 (lo necesita el scanner de Sonar)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Caché de Sonar
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Restaurar herramientas (dotnet-tools.json)
+        run: dotnet tool restore
 
       - name: Restore
         run: dotnet restore ParcelFlow.slnx
 
+      - name: Sonar begin
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          dotnet dotnet-sonarscanner begin
+          /k:"onesto0101_ParcelFlow"
+          /o:"onesto0101"
+          /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml"
+          /d:sonar.exclusions="**/Migrations/**"
+
       - name: Build
         run: dotnet build ParcelFlow.slnx --no-restore --configuration Release
 
-      - name: Tests
-        run: dotnet test ParcelFlow.slnx --no-build --configuration Release
+      - name: Tests (con cobertura)
+        run: >
+          dotnet test ParcelFlow.slnx --no-build --configuration Release
+          --collect:"XPlat Code Coverage;Format=opencover"
+          --results-directory TestResults
+
+      - name: Sonar end
+        if: always() # aunque fallen los tests, que Sonar publique el análisis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet dotnet-sonarscanner end
