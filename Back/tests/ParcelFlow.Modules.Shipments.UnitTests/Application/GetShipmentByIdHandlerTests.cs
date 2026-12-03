@@ -7,6 +7,7 @@ public class GetShipmentByIdHandlerTests
 {
     private readonly FakeShipmentRepository _repository = new();
     private GetShipmentByIdHandler CreateHandler() => new(_repository);
+
     [Fact]
     public async Task Returns_the_shipment_as_dto()
     {
@@ -19,6 +20,7 @@ public class GetShipmentByIdHandlerTests
         Assert.Equal("Guadalajara", dto.Recipient.Address.City);
         Assert.Equal(shipment.Cost.Amount, dto.Cost);
     }
+
     [Fact]
     public async Task Unknown_id_throws_NotFound()
     {

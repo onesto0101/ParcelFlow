@@ -6,5 +6,5 @@ namespace ParcelFlow.Modules.Shipments.Application;
 internal static class ShipmentNotFound
 {
     public static NotFoundException For(Guid shipmentId) =>
-        new("shipment.not_found", $"No existe un envio con Id '{shipmentId}'.");
+        new("shipment.not_found", $"No existe un envío con Id '{shipmentId}'.");
 }
