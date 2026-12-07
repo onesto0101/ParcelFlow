@@ -19,6 +19,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ParcelFlow.Api.IntegrationTests/ParcelFlow.Api.IntegrationTests.csproj" />
+    <Project Path="tests/ParcelFlow.BuildingBlocks.UnitTests/ParcelFlow.BuildingBlocks.UnitTests.csproj" />
     <Project Path="tests/ParcelFlow.Modules.Deliveries.UnitTests/ParcelFlow.Modules.Deliveries.UnitTests.csproj" />
     <Project Path="tests/ParcelFlow.Modules.Shipments.IntegrationTests/ParcelFlow.Modules.Shipments.IntegrationTests.csproj" />
     <Project Path="tests/ParcelFlow.Modules.Shipments.UnitTests/ParcelFlow.Modules.Shipments.UnitTests.csproj" />
