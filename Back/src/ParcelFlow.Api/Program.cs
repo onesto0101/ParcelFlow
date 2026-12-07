@@ -1,11 +1,14 @@
 using ParcelFlow.Api.Endpoints;
 using ParcelFlow.Api.ErrorHandling;
+using ParcelFlow.BuildingBlocks.Application.Security;
+using ParcelFlow.BuildingBlocks.Infrastructure.Security;
 using ParcelFlow.Modules.Deliveries.Application;
 using ParcelFlow.Modules.Deliveries.Infrastructure;
 using ParcelFlow.Modules.Shipments.Application;
 using ParcelFlow.Modules.Shipments.Infrastructure;
 using ParcelFlow.Modules.Tracking.Application;
 using ParcelFlow.Modules.Tracking.Infrastructure;
+
 
 // ───────────────────────── 1. Registro de servicios (qué existe) ─────────────────────────
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +18,9 @@ var connectionString = builder.Configuration.GetConnectionString("ParcelFlow")
 
 // El reloj real. Los handlers piden TimeProvider; en los tests se cambia por FakeTimeProvider.
 builder.Services.AddSingleton(TimeProvider.System);
+
+// Usuario actual temporal (fase 2); se sustituirá en fase 3 por la lectura del JWT.
+builder.Services.AddSingleton<ICurrentUser, FixedCurrentUser>();
 
 // Módulos: la API no conoce handlers, repositorios ni DbContext; solo "enchufa" cada módulo.
 // Los tres comparten la misma base de datos (cada uno en su schema) y se hablan solo por eventos.
