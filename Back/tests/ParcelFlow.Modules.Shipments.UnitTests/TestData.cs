@@ -16,8 +16,9 @@ internal static class TestData
     public static Contact Contact(string name = "Ana López", string city = "Monterrey") =>
         new(name, "81 1234 5678", Address(city));
 
-    public static Shipment Shipment() =>
+    public static Shipment Shipment(Guid? customerId = null) =>
         Domain.Shipment.Create(
+            customerId ?? Guid.NewGuid(),
             TrackingNumber.Generate(),
             Contact("Ana López", "Monterrey"),
             Contact("Luis Pérez", "Guadalajara"),

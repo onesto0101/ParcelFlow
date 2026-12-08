@@ -8,9 +8,11 @@ namespace ParcelFlow.Modules.Shipments.IntegrationTests;
 public class ShipmentRepositoryTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
     private static readonly DateTime Now = new(2026, 11, 20, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly Guid DefaultCustomerId = Guid.Parse("7cd11434-436d-4dc3-93bf-beee4df5d6be");
 
-    private static Shipment NewShipment(TrackingNumber? trackingNumber = null) =>
+    private static Shipment NewShipment(TrackingNumber? trackingNumber = null, Guid? customerId = null) =>
         Shipment.Create(
+            customerId ?? DefaultCustomerId,
             trackingNumber ?? TrackingNumber.Generate(),
             new Contact("Ana López", "81 1234 5678", new Address("Av. Constitución 100", "Monterrey", "Nuevo León", "64000", "MX")),
             new Contact("Luis Pérez", "+52 33 9876 5432", new Address("Calle Juárez 5", "Guadalajara", "Jalisco", "44100", "MX")),
@@ -35,6 +37,7 @@ public class ShipmentRepositoryTests(PostgresFixture fixture) : IClassFixture<Po
         var loaded = await new ShipmentRepository(db).GetByIdAsync(original.Id, CancellationToken.None);
 
         Assert.NotNull(loaded);
+        Assert.Equal(original.CustomerId, loaded.CustomerId);
         // Los value objects son records: Equal compara valor por valor (incluida la Address anidada).
         Assert.Equal(original.TrackingNumber, loaded.TrackingNumber);
         Assert.Equal(original.Sender, loaded.Sender);

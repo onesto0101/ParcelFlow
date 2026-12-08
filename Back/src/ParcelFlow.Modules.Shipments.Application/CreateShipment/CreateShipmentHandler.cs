@@ -1,6 +1,7 @@
 using ParcelFlow.BuildingBlocks.Application.Messaging;
 using ParcelFlow.Modules.Shipments.Application.Abstractions;
 using ParcelFlow.Modules.Shipments.Domain;
+using ParcelFlow.BuildingBlocks.Application.Security;
 
 namespace ParcelFlow.Modules.Shipments.Application.CreateShipment;
 
@@ -13,11 +14,13 @@ namespace ParcelFlow.Modules.Shipments.Application.CreateShipment;
 internal sealed class CreateShipmentHandler(
     IShipmentRepository repository,
     IShipmentsUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : ICommandHandler<CreateShipmentCommand, CreateShipmentResult>
+    TimeProvider timeProvider, 
+    ICurrentUser currentUser) : ICommandHandler<CreateShipmentCommand, CreateShipmentResult>
 {
     public async Task<CreateShipmentResult> Handle(CreateShipmentCommand command, CancellationToken cancellationToken)
     {
         var shipment = Shipment.Create(
+            currentUser.UserId,
             TrackingNumber.Generate(),
             ToContact(command.Sender),
             ToContact(command.Recipient),

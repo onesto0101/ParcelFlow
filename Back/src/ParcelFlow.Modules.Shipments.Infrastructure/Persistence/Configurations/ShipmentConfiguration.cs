@@ -20,6 +20,9 @@ internal sealed class ShipmentConfiguration : IEntityTypeConfiguration<Shipment>
         // El Id lo genera el dominio (Guid v7), no la base de datos.
         builder.Property(s => s.Id).ValueGeneratedNever();
 
+        // Índice para filtrar envíos por dueño (fase 4); no es único porque un cliente tiene varios envíos.
+        builder.HasIndex(s => s.CustomerId);
+
         // Value object de un solo valor → una columna de texto, mediante un "value converter".
         builder.Property(s => s.TrackingNumber)
             .HasConversion(

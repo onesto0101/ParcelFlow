@@ -1,4 +1,5 @@
 using ParcelFlow.BuildingBlocks.Application.Paging;
+using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.Modules.Shipments.Application.Abstractions;
 using ParcelFlow.Modules.Shipments.Application.CreateShipment;
 using ParcelFlow.Modules.Shipments.Application.GetShipments;
@@ -65,4 +66,13 @@ internal static class CommandData
 
     public static CreateShipmentCommand CreateShipment(decimal weightKg = 5m) =>
         new(Contact("Ana López", "Monterrey"), Contact("Luis Pérez", "Guadalajara"), weightKg, 30m, 20m, 10m);
+}
+
+/// <summary>
+/// Doble de prueba de ICurrentUser para pruebas unitarias y de cableado de DI; expone set en UserId para 
+/// cambiar el usuario autenticado por prueba sin depender de un contexto HTTP ni de un ID fijo de producción.
+/// </summary>
+internal sealed class FakeCurrentUser : ICurrentUser
+{
+    public Guid UserId { get; set; } = Guid.Parse("11111111-1111-1111-1111-111111111111");
 }

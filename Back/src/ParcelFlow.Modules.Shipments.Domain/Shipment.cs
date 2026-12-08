@@ -15,7 +15,7 @@ namespace ParcelFlow.Modules.Shipments.Domain;
 public sealed class Shipment : AggregateRoot<Guid>
 {
     public const int CancellationReasonMaxLength = 500;
-
+    public Guid CustomerId { get; private set; }
     public TrackingNumber TrackingNumber { get; private set; } = null!;
     public Contact Sender { get; private set; } = null!;
     public Contact Recipient { get; private set; } = null!;
@@ -37,6 +37,7 @@ public sealed class Shipment : AggregateRoot<Guid>
     /// no se recibe desde fuera: así nadie puede crear un envío con un precio inventado.
     /// </summary>
     public static Shipment Create(
+        Guid customerId,
         TrackingNumber trackingNumber,
         Contact sender,
         Contact recipient,
@@ -44,6 +45,9 @@ public sealed class Shipment : AggregateRoot<Guid>
         Dimensions dimensions,
         DateTime createdAt)
     {
+        if (customerId == Guid.Empty)
+            throw new ArgumentException("El cliente del envío es obligatorio.", nameof(customerId));
+
         ArgumentNullException.ThrowIfNull(trackingNumber);
         ArgumentNullException.ThrowIfNull(sender);
         ArgumentNullException.ThrowIfNull(recipient);
@@ -55,6 +59,7 @@ public sealed class Shipment : AggregateRoot<Guid>
             // Guid v7: incluye la fecha, así los Ids salen ordenados en el tiempo
             // (mejor rendimiento en índices de base de datos que un Guid v4 aleatorio).
             Id = Guid.CreateVersion7(),
+            CustomerId = customerId,
             TrackingNumber = trackingNumber,
             Sender = sender,
             Recipient = recipient,

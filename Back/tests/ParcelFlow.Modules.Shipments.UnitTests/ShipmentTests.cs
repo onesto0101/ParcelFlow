@@ -19,6 +19,35 @@ public class ShipmentTests
     }
 
     [Fact]
+    public void Create_SetsCustomerId_WhenValid()
+    {
+        var customerId = Guid.NewGuid();
+        var shipment = Shipment.Create(
+            customerId,
+            TrackingNumber.Generate(),
+            TestData.Contact(),
+            TestData.Contact(),
+            new Weight(5m),
+            new Dimensions(30m, 20m, 10m),
+            TestData.Now);
+
+        Assert.Equal(customerId, shipment.CustomerId);
+    }
+
+    [Fact]
+    public void Create_WithEmptyCustomerId_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => Shipment.Create(
+            Guid.Empty,
+            TrackingNumber.Generate(),
+            TestData.Contact(),
+            TestData.Contact(),
+            new Weight(5m),
+            new Dimensions(30m, 20m, 10m),
+            TestData.Now));
+    }
+
+    [Fact]
     public void Create_RaisesShipmentCreatedEvent()
     {
         var shipment = TestData.Shipment();
@@ -34,8 +63,13 @@ public class ShipmentTests
     public void Create_WithoutRecipient_ThrowsException()
     {
         Assert.Throws<ArgumentNullException>(() => Shipment.Create(
-            TrackingNumber.Generate(), TestData.Contact(), null!,
-            new Weight(5m), new Dimensions(30m, 20m, 10m), TestData.Now));
+            Guid.NewGuid(),
+            TrackingNumber.Generate(),
+            TestData.Contact(),
+            null!,
+            new Weight(5m),
+            new Dimensions(30m, 20m, 10m),
+            TestData.Now));
     }
 
     // --- Cancel ---
