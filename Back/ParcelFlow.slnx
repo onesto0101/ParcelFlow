@@ -16,6 +16,8 @@
     <Project Path="src/ParcelFlow.Modules.Tracking.Domain/ParcelFlow.Modules.Tracking.Domain.csproj" />
     <Project Path="src/ParcelFlow.Modules.Tracking.Infrastructure/ParcelFlow.Modules.Tracking.Infrastructure.csproj" />
     <Project Path="src/ParcelFlow.Modules.Tracking.IntegrationEvents/ParcelFlow.Modules.Tracking.IntegrationEvents.csproj" />
+    <Project Path="src/ParcelFlow.Modules.Users.Application/ParcelFlow.Modules.Users.Application.csproj" />
+    <Project Path="src/ParcelFlow.Modules.Users.Infrastructure/ParcelFlow.Modules.Users.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ParcelFlow.Api.IntegrationTests/ParcelFlow.Api.IntegrationTests.csproj" />

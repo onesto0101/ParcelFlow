@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Testcontainers.PostgreSql;
@@ -23,6 +24,11 @@ public sealed class ParcelFlowApiFactory : WebApplicationFactory<Program>, IAsyn
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:ParcelFlow", _postgres.GetConnectionString());
         builder.UseSetting("Cors:AllowedOrigins:0", FrontendOrigin);
+
+        // Clave JWT aleatoria por ejecución: sin ella la API no arranca (ValidateOnStart).
+        // No es un secreto que haya que guardar: los tokens solo viven lo que dura el test,
+        // así que no hace falta ningún GitHub Secret y funciona igual en PRs desde forks.
+        builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
     }
 
     // El contenedor tiene que estar arriba ANTES de que se cree la API (que migra al arrancar).
