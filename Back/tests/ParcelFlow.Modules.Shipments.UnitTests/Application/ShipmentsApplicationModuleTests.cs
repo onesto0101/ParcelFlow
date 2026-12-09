@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using ParcelFlow.BuildingBlocks.Application.Messaging;
+using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.Modules.Shipments.Application;
 using ParcelFlow.Modules.Shipments.Application.Abstractions;
 using ParcelFlow.Modules.Shipments.Application.GetShipmentByTrackingNumber;
@@ -24,6 +25,7 @@ public class ShipmentsApplicationModuleTests
             // Los handlers de integration events piden ILogger<T>; en la API lo registra ASP.NET.
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
             .AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(TestData.Now)))
+            .AddSingleton<ICurrentUser, FakeCurrentUser>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
     [Fact]

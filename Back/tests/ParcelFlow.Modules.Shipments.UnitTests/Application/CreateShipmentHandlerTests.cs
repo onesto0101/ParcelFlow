@@ -9,8 +9,9 @@ public class CreateShipmentHandlerTests
     private readonly FakeShipmentRepository _repository = new();
     private readonly FakeShipmentsUnitOfWork _unitOfWork = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(TestData.Now));
+    private readonly FakeCurrentUser _currentUser = new();
 
-    private CreateShipmentHandler CreateHandler() => new(_repository, _unitOfWork, _time);
+    private CreateShipmentHandler CreateHandler() => new(_repository, _unitOfWork, _time, _currentUser);
 
     [Fact]
     public async Task Creates_and_saves_the_shipment_once()
@@ -21,6 +22,18 @@ public class CreateShipmentHandlerTests
         Assert.Equal(saved.Id, result.ShipmentId);
         Assert.Equal(saved.TrackingNumber.Value, result.TrackingNumber);
         Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task Assigns_customer_id_from_current_user()
+    {
+        var expectedCustomerId = Guid.NewGuid();
+        _currentUser.UserId = expectedCustomerId;
+
+        await CreateHandler().Handle(CommandData.CreateShipment(), CancellationToken.None);
+
+        var saved = Assert.Single(_repository.Shipments);
+        Assert.Equal(expectedCustomerId, saved.CustomerId);
     }
 
     [Fact]
@@ -60,4 +73,6 @@ public class CreateShipmentHandlerTests
 
         Assert.IsType<ShipmentCreatedDomainEvent>(Assert.Single(_repository.Shipments[0].DomainEvents));
     }
+
+
 }
