@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ParcelFlow.Modules.Users.Infrastructure.Authentication;
 using ParcelFlow.Modules.Users.Infrastructure.Persistence;
+using ParcelFlow.Modules.Users.Infrastructure.Seeding;
 
 namespace ParcelFlow.Modules.Users.Infrastructure;
 
@@ -44,6 +47,24 @@ public static class UsersInfrastructureModule
         await using var scope = services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
         await dbContext.Database.MigrateAsync();
+    }
+
+    /// <summary>
+    /// Crea roles y usuarios iniciales (ver UsersSeeder). Llamar DESPUÉS de MigrateUsersDatabaseAsync:
+    /// necesita que las tablas de Identity existan.
+    /// </summary>
+    public static async Task SeedUsersAsync(this IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var provider = scope.ServiceProvider;
+
+        var seeder = new UsersSeeder(
+            provider.GetRequiredService<RoleManager<IdentityRole<Guid>>>(),
+            provider.GetRequiredService<UserManager<User>>(),
+            provider.GetRequiredService<IConfiguration>(),
+            provider.GetRequiredService<ILoggerFactory>().CreateLogger("ParcelFlow.Users.Seed"));
+
+        await seeder.SeedAsync();
     }
 
     /// <summary>
