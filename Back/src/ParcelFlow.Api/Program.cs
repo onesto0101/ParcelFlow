@@ -12,6 +12,7 @@ using ParcelFlow.Modules.Shipments.Application;
 using ParcelFlow.Modules.Shipments.Infrastructure;
 using ParcelFlow.Modules.Tracking.Application;
 using ParcelFlow.Modules.Tracking.Infrastructure;
+using ParcelFlow.Modules.Users.Application;
 using ParcelFlow.Modules.Users.Infrastructure;
 using ParcelFlow.Modules.Users.Infrastructure.Authentication;
 
@@ -37,6 +38,7 @@ builder.Services
     .AddTrackingInfrastructure(connectionString)
     .AddDeliveriesApplication()
     .AddDeliveriesInfrastructure(connectionString)
+    .AddUsersApplication()
     .AddUsersInfrastructure(connectionString);
 
 // Autenticación JWT: en cada petición se valida la firma (HS256), quién lo emitió (iss),
@@ -120,5 +122,6 @@ app.MapShipmentEndpoints();
 app.MapTrackingEndpoints();
 app.MapDeliveryEndpoints();
 app.MapDashboardEndpoints();
+app.MapAuthEndpoints();
 
 app.Run();

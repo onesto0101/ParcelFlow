@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ParcelFlow.Modules.Users.Application.Abstractions;
 using ParcelFlow.Modules.Users.Infrastructure.Authentication;
 using ParcelFlow.Modules.Users.Infrastructure.Persistence;
 using ParcelFlow.Modules.Users.Infrastructure.Seeding;
@@ -34,6 +35,12 @@ public static class UsersInfrastructureModule
             .BindConfiguration(JwtOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        // Implementaciones de los contratos del login (definidos en Users.Application).
+        // Scoped: usa UserManager, que es Scoped (depende del DbContext).
+        // Singleton: solo depende de opciones y del reloj, sin estado por petición.
+        services.AddScoped<ICredentialsValidator, CredentialsValidator>();
+        services.AddSingleton<ITokenGenerator, JwtTokenGenerator>();
 
         return services;
     }
