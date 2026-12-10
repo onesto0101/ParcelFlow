@@ -29,7 +29,16 @@ public sealed class ParcelFlowApiFactory : WebApplicationFactory<Program>, IAsyn
         // No es un secreto que haya que guardar: los tokens solo viven lo que dura el test,
         // así que no hace falta ningún GitHub Secret y funciona igual en PRs desde forks.
         builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+
+        // Contraseñas del seed generadas por ejecución (sin literales en el repo). Los emails vienen
+        // de appsettings.json. Públicas para que los tests de login puedan usarlas.
+        builder.UseSetting("Seed:CustomerPassword", CustomerPassword);
+        builder.UseSetting("Seed:AdminPassword", AdminPassword);
     }
+
+    // "Aa1!" garantiza la política por defecto de Identity (mayúscula, minúscula, dígito, símbolo).
+    public string CustomerPassword { get; } = $"Aa1!{Guid.NewGuid():N}";
+    public string AdminPassword { get; } = $"Aa1!{Guid.NewGuid():N}";
 
     // El contenedor tiene que estar arriba ANTES de que se cree la API (que migra al arrancar).
     public Task InitializeAsync() => _postgres.StartAsync();

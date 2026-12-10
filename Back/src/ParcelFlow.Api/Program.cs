@@ -112,6 +112,7 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
     await app.Services.MigrateTrackingDatabaseAsync();
     await app.Services.MigrateDeliveriesDatabaseAsync();
     await app.Services.MigrateUsersDatabaseAsync();
+    await app.Services.SeedUsersAsync(); // después de migrar: necesita las tablas de Identity
 }
 
 app.MapHealthChecks("/health");
