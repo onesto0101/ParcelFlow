@@ -25,6 +25,8 @@ COPY src/ParcelFlow.Modules.Deliveries.Domain/*.csproj src/ParcelFlow.Modules.De
 COPY src/ParcelFlow.Modules.Deliveries.Application/*.csproj src/ParcelFlow.Modules.Deliveries.Application/
 COPY src/ParcelFlow.Modules.Deliveries.Infrastructure/*.csproj src/ParcelFlow.Modules.Deliveries.Infrastructure/
 COPY src/ParcelFlow.Modules.Deliveries.IntegrationEvents/*.csproj src/ParcelFlow.Modules.Deliveries.IntegrationEvents/
+COPY src/ParcelFlow.Modules.Users.Application/*.csproj src/ParcelFlow.Modules.Users.Application/
+COPY src/ParcelFlow.Modules.Users.Infrastructure/*.csproj src/ParcelFlow.Modules.Users.Infrastructure/
 COPY src/ParcelFlow.Api/*.csproj src/ParcelFlow.Api/
 RUN dotnet restore src/ParcelFlow.Api/ParcelFlow.Api.csproj
 
