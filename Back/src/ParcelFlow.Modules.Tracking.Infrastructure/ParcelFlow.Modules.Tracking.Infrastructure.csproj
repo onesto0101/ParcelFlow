@@ -20,4 +20,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- La fábrica de diseño (dotnet ef) es internal; DesignTimeFactoryTests la prueba. -->
+    <InternalsVisibleTo Include="ParcelFlow.Api.IntegrationTests" />
+  </ItemGroup>
+
 </Project>

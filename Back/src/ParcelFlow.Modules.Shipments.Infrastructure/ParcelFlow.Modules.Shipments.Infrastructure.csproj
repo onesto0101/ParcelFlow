@@ -17,6 +17,8 @@
   <ItemGroup>
     <!-- El repositorio es internal; los tests de integración sí pueden verlo. -->
     <InternalsVisibleTo Include="ParcelFlow.Modules.Shipments.IntegrationTests" />
+    <!-- La fábrica de diseño (dotnet ef) es internal; DesignTimeFactoryTests la prueba. -->
+    <InternalsVisibleTo Include="ParcelFlow.Api.IntegrationTests" />
   </ItemGroup>
 
   <PropertyGroup>
