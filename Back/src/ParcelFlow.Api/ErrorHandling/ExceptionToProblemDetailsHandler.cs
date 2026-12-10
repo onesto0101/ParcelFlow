@@ -10,6 +10,7 @@ namespace ParcelFlow.Api.ErrorHandling;
 /// Gracias a esto los endpoints no tienen try/catch: solo describen el "camino feliz".
 ///
 ///   ArgumentException   (dato inválido)              → 400 Bad Request
+///   UnauthorizedException (no sé quién eres)         → 401 Unauthorized
 ///   NotFoundException   (no existe)                  → 404 Not Found
 ///   DomainException     (regla de negocio, estado)   → 409 Conflict
 ///   DbUpdateConcurrency (otro lo cambió antes)       → 409 Conflict
@@ -27,6 +28,7 @@ internal sealed class ExceptionToProblemDetailsHandler(IProblemDetailsService pr
             // JSON mal formado o cuerpo que no se puede leer (lo lanza ASP.NET al hacer el binding).
             BadHttpRequestException bad => (bad.StatusCode, "Petición inválida", "request.invalid"),
             ArgumentException => (StatusCodes.Status400BadRequest, "Datos inválidos", "validation.invalid"),
+            UnauthorizedException unauthorized => (StatusCodes.Status401Unauthorized, "No autenticado", unauthorized.Code),
             NotFoundException notFound => (StatusCodes.Status404NotFound, "No encontrado", notFound.Code),
             DomainException domain => (StatusCodes.Status409Conflict, "Operación no permitida", domain.Code),
             // Otro usuario modificó lo mismo justo antes (concurrencia optimista con xmin).
