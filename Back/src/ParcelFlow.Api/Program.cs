@@ -1,3 +1,7 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using ParcelFlow.Api.Endpoints;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.BuildingBlocks.Application.Security;
@@ -8,6 +12,8 @@ using ParcelFlow.Modules.Shipments.Application;
 using ParcelFlow.Modules.Shipments.Infrastructure;
 using ParcelFlow.Modules.Tracking.Application;
 using ParcelFlow.Modules.Tracking.Infrastructure;
+using ParcelFlow.Modules.Users.Infrastructure;
+using ParcelFlow.Modules.Users.Infrastructure.Authentication;
 
 
 // ───────────────────────── 1. Registro de servicios (qué existe) ─────────────────────────
@@ -30,7 +36,37 @@ builder.Services
     .AddTrackingApplication()
     .AddTrackingInfrastructure(connectionString)
     .AddDeliveriesApplication()
-    .AddDeliveriesInfrastructure(connectionString);
+    .AddDeliveriesInfrastructure(connectionString)
+    .AddUsersInfrastructure(connectionString);
+
+// Autenticación JWT: en cada petición se valida la firma (HS256), quién lo emitió (iss),
+// para quién es (aud) y que no haya caducado (exp). Los valores salen de JwtOptions, que el
+// módulo Users ya registró y valida al arrancar: emisor y validador usan la MISMA configuración.
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
+    {
+        var jwt = jwtOptions.Value;
+        bearer.MapInboundClaims = false; // conserva "sub" y "role" tal cual, sin renombrarlos a URIs de Microsoft
+        bearer.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateLifetime = true,
+            // Emisor y validador son el mismo proceso (mismo reloj): no hace falta margen.
+            ClockSkew = TimeSpan.Zero,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            // Con MapInboundClaims = false hay que decir qué claims son el nombre y el rol;
+            // si no, User.IsInRole / RequireRole buscarían el URI largo de Microsoft y nunca acertarían.
+            NameClaimType = "sub",
+            RoleClaimType = "role",
+        };
+    });
+builder.Services.AddAuthorization();
 
 // Errores → respuestas ProblemDetails (RFC 9457), el formato estándar de error en HTTP.
 builder.Services.AddProblemDetails();
@@ -58,6 +94,10 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseCors(FrontendCorsPolicy);
 
+// Primero "¿quién eres?" (lee y valida el token), después "¿puedes?" (políticas, fase 4).
+app.UseAuthentication();
+app.UseAuthorization();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -71,6 +111,7 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
     await app.Services.MigrateShipmentsDatabaseAsync();
     await app.Services.MigrateTrackingDatabaseAsync();
     await app.Services.MigrateDeliveriesDatabaseAsync();
+    await app.Services.MigrateUsersDatabaseAsync();
 }
 
 app.MapHealthChecks("/health");

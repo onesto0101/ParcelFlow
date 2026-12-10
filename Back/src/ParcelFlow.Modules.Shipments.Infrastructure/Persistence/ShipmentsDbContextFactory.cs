@@ -11,14 +11,15 @@ namespace ParcelFlow.Modules.Shipments.Infrastructure.Persistence;
 /// </summary>
 internal sealed class ShipmentsDbContextFactory : IDesignTimeDbContextFactory<ShipmentsDbContext>
 {
-    // Solo para desarrollo local (coincide con docker-compose.yml). Se puede sobreescribir
-    // con la variable de entorno PARCELFLOW_DB.
-    private const string LocalConnectionString =
-        "Host=localhost;Port=5432;Database=parcelflow;Username=parcelflow;Password=parcelflow";
-
     public ShipmentsDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("PARCELFLOW_DB") ?? LocalConnectionString;
+        // Sin fallback en código: no queremos credenciales hardcodeadas en un repo público.
+        var connectionString = Environment.GetEnvironmentVariable("PARCELFLOW_DB");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Falta la variable de entorno PARCELFLOW_DB (cadena de conexión de Postgres) necesaria para dotnet ef.");
+        }
 
         var options = new DbContextOptionsBuilder<ShipmentsDbContext>();
         ShipmentsInfrastructureModule.ConfigureDbContext(options, connectionString);
