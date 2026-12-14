@@ -10,8 +10,6 @@ WORKDIR /src
 # 1) Primero solo los .csproj y restore: Docker cachea esta capa y, si no cambian
 #    las dependencias, no vuelve a descargar paquetes NuGet en cada build.
 #    (Si añades un proyecto nuevo a src/, añade aquí su línea o el restore fallará.)
-#    Directory.Build.props va primero: aplica a todos los proyectos (p. ej. NuGet Audit como error).
-COPY Directory.Build.props ./
 COPY src/ParcelFlow.BuildingBlocks.Domain/*.csproj src/ParcelFlow.BuildingBlocks.Domain/
 COPY src/ParcelFlow.BuildingBlocks.Application/*.csproj src/ParcelFlow.BuildingBlocks.Application/
 COPY src/ParcelFlow.BuildingBlocks.Infrastructure/*.csproj src/ParcelFlow.BuildingBlocks.Infrastructure/
