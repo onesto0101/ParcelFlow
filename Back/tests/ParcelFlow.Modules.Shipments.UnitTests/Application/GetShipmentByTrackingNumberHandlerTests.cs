@@ -8,12 +8,14 @@ public class GetShipmentByTrackingNumberHandlerTests
 {
     private readonly FakeShipmentRepository _repository = new();
 
-    private GetShipmentByTrackingNumberHandler CreateHandler() => new(_repository);
+    private readonly FakeCurrentUser _currentUser = new();
+
+    private GetShipmentByTrackingNumberHandler CreateHandler() => new(_repository, _currentUser);
 
     [Fact]
     public async Task Returns_the_shipment_as_dto()
     {
-        var shipment = TestData.Shipment();
+        var shipment = TestData.Shipment(_currentUser.UserId);
         _repository.Add(shipment);
 
         var dto = await CreateHandler().Handle(
@@ -32,6 +34,18 @@ public class GetShipmentByTrackingNumberHandlerTests
 
         await Assert.ThrowsAsync<NotFoundException>(
             () => CreateHandler().Handle(new GetShipmentByTrackingNumberQuery(unknown), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Another_customers_shipment_throws_NotFound()
+    {
+        var othersShipment = TestData.Shipment(customerId: Guid.NewGuid());
+        _repository.Add(othersShipment);
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateHandler().Handle(
+            new GetShipmentByTrackingNumberQuery(othersShipment.TrackingNumber.Value), CancellationToken.None));
+
+        Assert.Equal("shipment.not_found", ex.Code);
     }
 
     [Fact]

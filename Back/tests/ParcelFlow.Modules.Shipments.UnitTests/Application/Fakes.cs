@@ -46,12 +46,12 @@ internal sealed class FakeShipmentsUnitOfWork : IShipmentsUnitOfWork
 /// </summary>
 internal sealed class FakeShipmentQueries : IShipmentQueries
 {
-    public (ShipmentStatus? Status, string? Search, PageRequest Page)? LastList { get; private set; }
+    public (Guid? CustomerId, ShipmentStatus? Status, string? Search, PageRequest Page)? LastList { get; private set; }
 
     public Task<PagedResult<ShipmentSummaryDto>> ListAsync(
-        ShipmentStatus? status, string? search, PageRequest page, CancellationToken cancellationToken)
+        Guid? customerId, ShipmentStatus? status, string? search, PageRequest page, CancellationToken cancellationToken)
     {
-        LastList = (status, search, page);
+        LastList = (customerId, status, search, page);
         return Task.FromResult(new PagedResult<ShipmentSummaryDto>([], page.Page, page.PageSize, 0));
     }
 

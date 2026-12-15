@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using ParcelFlow.BuildingBlocks.Application.Exceptions;
+using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.BuildingBlocks.Domain;
 using ParcelFlow.Modules.Shipments.Application.CancelShipment;
 using ParcelFlow.Modules.Shipments.Domain;
@@ -12,11 +13,13 @@ public class CancelShipmentHandlerTests
     private readonly FakeShipmentsUnitOfWork _unitOfWork = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(TestData.Now));
 
-    private CancelShipmentHandler CreateHandler() => new(_repository, _unitOfWork, _time);
+    private readonly FakeCurrentUser _currentUser = new();
+
+    private CancelShipmentHandler CreateHandler() => new(_repository, _unitOfWork, _time, _currentUser);
 
     private Shipment ExistingShipment()
     {
-        var shipment = TestData.Shipment();
+        var shipment = TestData.Shipment(_currentUser.UserId);
         _repository.Add(shipment);
         return shipment;
     }
@@ -42,6 +45,32 @@ public class CancelShipmentHandlerTests
 
         Assert.Equal("shipment.not_found", ex.Code);
         Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task Another_customers_shipment_is_not_found_and_not_cancelled()
+    {
+        var othersShipment = TestData.Shipment(customerId: Guid.NewGuid());
+        _repository.Add(othersShipment);
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
+            () => CreateHandler().Handle(new CancelShipmentCommand(othersShipment.Id, "x"), CancellationToken.None));
+
+        Assert.Equal("shipment.not_found", ex.Code);
+        Assert.Equal(ShipmentStatus.Registered, othersShipment.Status);
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task Admin_can_cancel_any_customers_shipment()
+    {
+        var othersShipment = TestData.Shipment(customerId: Guid.NewGuid());
+        _repository.Add(othersShipment);
+        _currentUser.UserRoles = [Roles.Admin];
+
+        await CreateHandler().Handle(new CancelShipmentCommand(othersShipment.Id, "x"), CancellationToken.None);
+
+        Assert.Equal(ShipmentStatus.Cancelled, othersShipment.Status);
     }
 
     [Fact]

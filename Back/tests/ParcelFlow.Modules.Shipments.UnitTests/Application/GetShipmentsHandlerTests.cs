@@ -1,4 +1,5 @@
 using ParcelFlow.BuildingBlocks.Application.Paging;
+using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.Modules.Shipments.Application.GetShipments;
 using ParcelFlow.Modules.Shipments.Domain;
 
@@ -7,8 +8,27 @@ namespace ParcelFlow.Modules.Shipments.UnitTests.Application;
 public class GetShipmentsHandlerTests
 {
     private readonly FakeShipmentQueries _queries = new();
+    private readonly FakeCurrentUser _currentUser = new();
 
-    private GetShipmentsHandler Handler() => new(_queries);
+    private GetShipmentsHandler Handler() => new(_queries, _currentUser);
+
+    [Fact]
+    public async Task Customer_only_lists_their_own_shipments()
+    {
+        await Handler().Handle(new GetShipmentsQuery(), CancellationToken.None);
+
+        Assert.Equal(_currentUser.UserId, _queries.LastList!.Value.CustomerId);
+    }
+
+    [Fact]
+    public async Task Admin_lists_every_shipment()
+    {
+        _currentUser.UserRoles = [Roles.Admin];
+
+        await Handler().Handle(new GetShipmentsQuery(), CancellationToken.None);
+
+        Assert.Null(_queries.LastList!.Value.CustomerId);
+    }
 
     [Fact]
     public async Task Parses_status_ignoring_case_and_trims_search()
@@ -24,7 +44,7 @@ public class GetShipmentsHandlerTests
     {
         await Handler().Handle(new GetShipmentsQuery(Status: "", Search: "   "), CancellationToken.None);
 
-        var (status, search, page) = _queries.LastList!.Value;
+        var (_, status, search, page) = _queries.LastList!.Value;
         Assert.Null(status);
         Assert.Null(search);
         Assert.Equal(new PageRequest(1, PageRequest.DefaultPageSize), page);
