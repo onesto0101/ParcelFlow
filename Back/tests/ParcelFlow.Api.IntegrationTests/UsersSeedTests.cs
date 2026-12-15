@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.Modules.Users.Infrastructure;
 using ParcelFlow.Modules.Users.Infrastructure.Persistence;
 using ParcelFlow.Modules.Users.Infrastructure.Seeding;
@@ -24,8 +25,8 @@ public class UsersSeedTests(ParcelFlowApiFactory factory) : IClassFixture<Parcel
 
         Assert.NotNull(customer);
         Assert.NotNull(admin);
-        Assert.True(await users.IsInRoleAsync(customer, UsersSeeder.CustomerRole));
-        Assert.True(await users.IsInRoleAsync(admin, UsersSeeder.AdminRole));
+        Assert.True(await users.IsInRoleAsync(customer, Roles.Customer));
+        Assert.True(await users.IsInRoleAsync(admin, Roles.Admin));
         Assert.True(await users.CheckPasswordAsync(admin, factory.AdminPassword));
     }
 
@@ -50,7 +51,7 @@ public class UsersSeedTests(ParcelFlowApiFactory factory) : IClassFixture<Parcel
             // Simula un arranque anterior que creó el usuario pero falló al asignar el rol.
             var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
             var customer = await users.FindByIdAsync(UsersSeeder.CustomerId.ToString());
-            await users.RemoveFromRoleAsync(customer!, UsersSeeder.CustomerRole);
+            await users.RemoveFromRoleAsync(customer!, Roles.Customer);
         }
 
         await factory.Services.SeedUsersAsync();
@@ -59,7 +60,7 @@ public class UsersSeedTests(ParcelFlowApiFactory factory) : IClassFixture<Parcel
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
             var customer = await users.FindByIdAsync(UsersSeeder.CustomerId.ToString());
-            Assert.True(await users.IsInRoleAsync(customer!, UsersSeeder.CustomerRole));
+            Assert.True(await users.IsInRoleAsync(customer!, Roles.Customer));
         }
     }
 }

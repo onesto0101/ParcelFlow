@@ -8,4 +8,7 @@
 public interface ICurrentUser
 {
     Guid UserId { get; }
+
+    /// <summary>Usa las constantes de <see cref="Roles"/>, nunca un literal.</summary>
+    bool IsInRole(string role);
 }

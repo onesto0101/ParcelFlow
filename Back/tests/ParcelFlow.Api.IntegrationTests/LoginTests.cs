@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
+using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.Modules.Users.Infrastructure.Seeding;
 
 namespace ParcelFlow.Api.IntegrationTests;
@@ -50,7 +51,7 @@ public class LoginTests(ParcelFlowApiFactory factory) : IClassFixture<ParcelFlow
         Assert.True(result.IsValid, result.Exception?.Message);
         Assert.Equal(UsersSeeder.CustomerId.ToString(), result.ClaimsIdentity.Name); // NameClaimType = "sub"
         Assert.True(new System.Security.Claims.ClaimsPrincipal(result.ClaimsIdentity)
-            .IsInRole(UsersSeeder.CustomerRole)); // RoleClaimType = "role"
+            .IsInRole(Roles.Customer)); // RoleClaimType = "role"
     }
 
     [Fact]
