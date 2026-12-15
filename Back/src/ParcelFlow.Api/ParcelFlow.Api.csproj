@@ -12,6 +12,11 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- JwtCurrentUser es internal; JwtCurrentUserTests lo prueba. -->
+    <InternalsVisibleTo Include="ParcelFlow.Api.IntegrationTests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
