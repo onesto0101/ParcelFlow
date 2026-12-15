@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.Modules.Users.Infrastructure.Persistence;
 
 namespace ParcelFlow.Modules.Users.Infrastructure.Seeding;
@@ -23,21 +24,18 @@ internal sealed class UsersSeeder(
     IConfiguration configuration,
     ILogger logger)
 {
-    public const string CustomerRole = "Customer";
-    public const string AdminRole = "Admin";
-
-    // Literal y no FixedCurrentUser.FixedUserId: esa clase desaparece en la fase 4.
+    // Literal y no FixedCurrentUser.FixedUserId: esa clase desaparece en la fase 6.
     // Debe coincidir con el literal de la migración AddShipmentCustomerId.
     public static readonly Guid CustomerId = Guid.Parse("7cd11434-436d-4dc3-93bf-beee4df5d6be");
     public static readonly Guid AdminId = Guid.Parse("ae78f08f-607a-443c-95f3-2baf14e06fb4");
 
     public async Task SeedAsync()
     {
-        await EnsureRoleAsync(CustomerRole);
-        await EnsureRoleAsync(AdminRole);
+        await EnsureRoleAsync(Roles.Customer);
+        await EnsureRoleAsync(Roles.Admin);
 
-        await EnsureUserAsync(CustomerId, "Seed:CustomerEmail", "Seed:CustomerPassword", CustomerRole);
-        await EnsureUserAsync(AdminId, "Seed:AdminEmail", "Seed:AdminPassword", AdminRole);
+        await EnsureUserAsync(CustomerId, "Seed:CustomerEmail", "Seed:CustomerPassword", Roles.Customer);
+        await EnsureUserAsync(AdminId, "Seed:AdminEmail", "Seed:AdminPassword", Roles.Admin);
     }
 
     private async Task EnsureRoleAsync(string roleName)

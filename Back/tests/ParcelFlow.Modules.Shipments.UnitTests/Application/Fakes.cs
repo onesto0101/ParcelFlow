@@ -71,8 +71,14 @@ internal static class CommandData
 /// <summary>
 /// Doble de prueba de ICurrentUser para pruebas unitarias y de cableado de DI; expone set en UserId para 
 /// cambiar el usuario autenticado por prueba sin depender de un contexto HTTP ni de un ID fijo de producción.
+/// Por defecto es Customer; un test que necesite Admin lo cambia con UserRoles = [Roles.Admin].
 /// </summary>
 internal sealed class FakeCurrentUser : ICurrentUser
 {
     public Guid UserId { get; set; } = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    // "UserRoles" y no "Roles" para no chocar con la clase Roles.
+    public IReadOnlyCollection<string> UserRoles { get; set; } = [Roles.Customer];
+
+    public bool IsInRole(string role) => UserRoles.Contains(role);
 }

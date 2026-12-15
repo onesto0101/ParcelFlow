@@ -1,4 +1,5 @@
-﻿using ParcelFlow.BuildingBlocks.Infrastructure.Security;
+﻿using ParcelFlow.BuildingBlocks.Application.Security;
+using ParcelFlow.BuildingBlocks.Infrastructure.Security;
 
 namespace ParcelFlow.BuildingBlocks.UnitTests.Security;
 
@@ -16,5 +17,16 @@ public sealed class FixedCurrentUserTests
 
         // Assert
         Assert.Equal(expected, userId);
+    }
+
+    [Fact]
+    public void Is_customer_and_never_admin()
+    {
+        // Arrange
+        var sut = new FixedCurrentUser();
+
+        // Act + Assert: con la autenticación apagada nadie debe obtener permisos de Admin
+        Assert.True(sut.IsInRole(Roles.Customer));
+        Assert.False(sut.IsInRole(Roles.Admin));
     }
 }
