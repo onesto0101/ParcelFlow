@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using ParcelFlow.Api.Security;
 using ParcelFlow.BuildingBlocks.Application.Messaging;
 using ParcelFlow.BuildingBlocks.Application.Paging;
 using ParcelFlow.Modules.Shipments.Application.CancelShipment;
@@ -25,23 +26,29 @@ public static class ShipmentEndpoints
 
         group.MapGet("/", GetShipments)
             .WithName("GetShipments")
+            .RequireAuthorization(Policies.ShipmentsRead)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapPost("/", CreateShipment)
             .WithName("CreateShipment")
+            .RequireAuthorization(Policies.ShipmentsCreate)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet("/tracking/{trackingNumber}", GetShipmentByTrackingNumber)
             .WithName("GetShipmentByTrackingNumber")
+            // NO es anónimo: ShipmentDto lleva nombre, teléfono y dirección (el público es /api/tracking).
+            .RequireAuthorization(Policies.ShipmentsRead)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id:guid}", GetShipmentById)
             .WithName("GetShipmentById")
+            .RequireAuthorization(Policies.ShipmentsRead)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/{id:guid}/cancel", CancelShipment)
             .WithName("CancelShipment")
+            .RequireAuthorization(Policies.ShipmentsCancel)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

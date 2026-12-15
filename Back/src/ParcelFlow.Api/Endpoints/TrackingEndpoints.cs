@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using ParcelFlow.Api.Security;
 using ParcelFlow.BuildingBlocks.Application.Messaging;
 using ParcelFlow.Modules.Tracking.Application.GetTracking;
 using ParcelFlow.Modules.Tracking.Application.RegisterTrackingEvent;
@@ -14,10 +15,13 @@ public static class TrackingEndpoints
 
         group.MapGet("/{trackingNumber}", GetTracking)
             .WithName("GetTracking")
+            // Anónimo a propósito: es el seguimiento público (estado, ciudad y eventos, sin datos personales).
+            .AllowAnonymous()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/{trackingNumber}/events", RegisterEvent)
             .WithName("RegisterTrackingEvent")
+            .RequireAuthorization(Policies.TrackingWrite)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

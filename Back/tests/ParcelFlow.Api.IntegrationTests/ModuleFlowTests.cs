@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ParcelFlow.BuildingBlocks.Application.Security;
 
 namespace ParcelFlow.Api.IntegrationTests;
 
@@ -11,9 +12,14 @@ namespace ParcelFlow.Api.IntegrationTests;
 /// Es la prueba de que "Shipments → Tracking → Deliveries → Tracking + Shipments" funciona
 /// sin que ningún módulo llame a otro directamente.
 /// </summary>
-public class ModuleFlowTests(ParcelFlowApiFactory factory) : IClassFixture<ParcelFlowApiFactory>
+public class ModuleFlowTests(ParcelFlowApiFactory factory) : IClassFixture<ParcelFlowApiFactory>, IAsyncLifetime
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    // Admin: el flujo recorre entregas y eventos de tracking, que solo puede operar el Admin.
+    private HttpClient _client = null!;
+
+    public async Task InitializeAsync() => _client = await factory.CreateClientAsAsync(Roles.Admin);
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private static string Status(JsonElement json, string property = "currentStatus") => json.GetProperty(property).GetString()!;
 

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ParcelFlow.BuildingBlocks.Application.Security;
 
 namespace ParcelFlow.Api.IntegrationTests;
 
@@ -9,9 +10,14 @@ namespace ParcelFlow.Api.IntegrationTests;
 /// Se escriben desde el punto de vista del front: solo JSON y códigos HTTP,
 /// sin usar ningún tipo interno de la aplicación.
 /// </summary>
-public class ShipmentEndpointsTests(ParcelFlowApiFactory factory) : IClassFixture<ParcelFlowApiFactory>
+public class ShipmentEndpointsTests(ParcelFlowApiFactory factory) : IClassFixture<ParcelFlowApiFactory>, IAsyncLifetime
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    // Customer: es el punto de vista del cliente que gestiona sus envíos.
+    private HttpClient _client = null!;
+
+    public async Task InitializeAsync() => _client = await factory.CreateClientAsAsync(Roles.Customer);
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private static object NewShipmentRequest(decimal weightKg = 5m) => new
     {

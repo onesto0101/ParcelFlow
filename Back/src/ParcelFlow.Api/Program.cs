@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using ParcelFlow.Api.Endpoints;
 using ParcelFlow.Api.ErrorHandling;
+using ParcelFlow.Api.Security;
 using ParcelFlow.BuildingBlocks.Application.Security;
 using ParcelFlow.BuildingBlocks.Infrastructure.Security;
 using ParcelFlow.Modules.Deliveries.Application;
@@ -26,8 +27,21 @@ var connectionString = builder.Configuration.GetConnectionString("ParcelFlow")
 // El reloj real. Los handlers piden TimeProvider; en los tests se cambia por FakeTimeProvider.
 builder.Services.AddSingleton(TimeProvider.System);
 
-// Usuario actual temporal (fase 2); se sustituirá en fase 3 por la lectura del JWT.
-builder.Services.AddSingleton<ICurrentUser, FixedCurrentUser>();
+// Interruptor de autenticación. Si falta la variable vale true (fail-closed): olvidarla deja la
+// API cerrada, nunca abierta. Render lo pone a false hasta que el front tenga login (fase 6).
+var enforceAuth = builder.Configuration.GetValue("Auth:Enforce", defaultValue: true);
+
+// Usuario actual: el del JWT (Scoped, uno por petición) o, con el interruptor apagado, el usuario
+// fijo de la fase 2 (siempre Customer, nunca Admin). Los handlers solo ven ICurrentUser.
+if (enforceAuth)
+{
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUser, JwtCurrentUser>();
+}
+else
+{
+    builder.Services.AddSingleton<ICurrentUser, FixedCurrentUser>();
+}
 
 // Módulos: la API no conoce handlers, repositorios ni DbContext; solo "enchufa" cada módulo.
 // Los tres comparten la misma base de datos (cada uno en su schema) y se hablan solo por eventos.
@@ -68,7 +82,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             RoleClaimType = "role",
         };
     });
-builder.Services.AddAuthorization();
+// Una política por acción; qué exige cada una depende del interruptor (ver Policies).
+builder.Services.AddAuthorization(options => Policies.Configure(options, enforceAuth));
 
 // Errores → respuestas ProblemDetails (RFC 9457), el formato estándar de error en HTTP.
 builder.Services.AddProblemDetails();
@@ -117,7 +132,8 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
     await app.Services.SeedUsersAsync(); // después de migrar: necesita las tablas de Identity
 }
 
-app.MapHealthChecks("/health");
+// Anónimo: Render lo consulta sin token; con la FallbackPolicy daría 401 y Render daría el deploy por fallido.
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapShipmentEndpoints();
 app.MapTrackingEndpoints();
 app.MapDeliveryEndpoints();

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using ParcelFlow.Api.Security;
 using ParcelFlow.BuildingBlocks.Application.Messaging;
 using ParcelFlow.Modules.Deliveries.Application.GetDeliveryStats;
 using ParcelFlow.Modules.Shipments.Application.GetShipmentStats;
@@ -20,7 +21,8 @@ public static class DashboardEndpoints
     {
         app.MapGet("/api/dashboard", GetDashboard)
             .WithTags("Dashboard")
-            .WithName("GetDashboard");
+            .WithName("GetDashboard")
+            .RequireAuthorization(Policies.DashboardRead);
 
         return app;
     }
