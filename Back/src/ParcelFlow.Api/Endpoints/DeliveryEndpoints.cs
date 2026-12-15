@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using ParcelFlow.Api.Security;
 using ParcelFlow.BuildingBlocks.Application.Messaging;
 using ParcelFlow.BuildingBlocks.Application.Paging;
 using ParcelFlow.Modules.Deliveries.Application.AssignCourier;
@@ -22,26 +23,31 @@ public static class DeliveryEndpoints
 
         group.MapGet("/", GetDeliveries)
             .WithName("GetDeliveries")
+            .RequireAuthorization(Policies.DeliveriesRead)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet("/{id:guid}", GetDelivery)
             .WithName("GetDelivery")
+            .RequireAuthorization(Policies.DeliveriesRead)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/{id:guid}/assign", AssignCourier)
             .WithName("AssignCourier")
+            .RequireAuthorization(Policies.DeliveriesManage)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/confirm", ConfirmDelivery)
             .WithName("ConfirmDelivery")
+            .RequireAuthorization(Policies.DeliveriesManage)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/fail", ReportFailure)
             .WithName("ReportDeliveryFailure")
+            .RequireAuthorization(Policies.DeliveriesManage)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

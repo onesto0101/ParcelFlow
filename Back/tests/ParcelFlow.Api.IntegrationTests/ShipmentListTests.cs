@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using ParcelFlow.BuildingBlocks.Application.Security;
 
 namespace ParcelFlow.Api.IntegrationTests;
 
@@ -8,9 +9,14 @@ namespace ParcelFlow.Api.IntegrationTests;
 /// La BD se comparte entre los tests de la clase, así que cada test usa un nombre único
 /// para buscar SOLO sus envíos.
 /// </summary>
-public class ShipmentListTests(ParcelFlowApiFactory factory) : IClassFixture<ParcelFlowApiFactory>
+public class ShipmentListTests(ParcelFlowApiFactory factory) : IClassFixture<ParcelFlowApiFactory>, IAsyncLifetime
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    // Customer: es el punto de vista del cliente que gestiona sus envíos.
+    private HttpClient _client = null!;
+
+    public async Task InitializeAsync() => _client = await factory.CreateClientAsAsync(Roles.Customer);
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private static string UniqueName() => $"Cliente {Guid.NewGuid():N}"[..20];
 
