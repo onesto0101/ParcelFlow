@@ -19,8 +19,9 @@ namespace ParcelFlow.Modules.Shipments.Application.Abstractions;
 /// </summary>
 public interface IShipmentQueries
 {
+    /// <param name="customerId">Solo los envíos de este cliente; null = todos (Admin).</param>
     Task<PagedResult<ShipmentSummaryDto>> ListAsync(
-        ShipmentStatus? status, string? search, PageRequest page, CancellationToken cancellationToken);
+        Guid? customerId, ShipmentStatus? status, string? search, PageRequest page, CancellationToken cancellationToken);
 
     Task<ShipmentStatsDto> GetStatsAsync(CancellationToken cancellationToken);
 }

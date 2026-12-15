@@ -19,9 +19,14 @@ namespace ParcelFlow.Modules.Shipments.Infrastructure.Persistence;
 internal sealed class ShipmentQueries(ShipmentsDbContext dbContext) : IShipmentQueries
 {
     public async Task<PagedResult<ShipmentSummaryDto>> ListAsync(
-        ShipmentStatus? status, string? search, PageRequest page, CancellationToken cancellationToken)
+        Guid? customerId, ShipmentStatus? status, string? search, PageRequest page, CancellationToken cancellationToken)
     {
         var query = dbContext.Shipments.AsNoTracking();
+
+        // Filtro de propietario: WHERE "CustomerId" = @customerId (usa el índice de la fase 2).
+        // Va antes del CountAsync, así el total y las páginas solo cuentan los envíos del cliente.
+        if (customerId is not null)
+            query = query.Where(s => s.CustomerId == customerId);
 
         if (status is not null)
             query = query.Where(s => s.Status == status);
