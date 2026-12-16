@@ -11,11 +11,8 @@ namespace ParcelFlow.Api.Security;
 /// La política dice "puedes hacer esta acción", NO "este envío es tuyo": eso no lo sabe hasta
 /// cargar el recurso, así que el filtro de propietario vive en los handlers (paso 5).
 ///
-/// Interruptor Auth:Enforce (por defecto true, fail-closed):
-///   true  → cada política exige su rol, y FallbackPolicy exige estar autenticado en cualquier
-///           endpoint que no declare nada (deny by default: un endpoint nuevo nace cerrado).
-///   false → todas las políticas dejan pasar y no hay FallbackPolicy: modo transición mientras el
-///           front de Vercel no tenga login (fase 6). En la fase 6 se borra esta rama y nada más.
+/// FallbackPolicy exige estar autenticado en cualquier endpoint que no declare nada
+/// (deny by default: un endpoint nuevo nace cerrado). Lo público se marca con AllowAnonymous.
 /// </summary>
 internal static class Policies
 {
@@ -39,21 +36,14 @@ internal static class Policies
         [DashboardRead] = [Roles.Admin],
     };
 
-    public static void Configure(AuthorizationOptions options, bool enforce)
+    public static void Configure(AuthorizationOptions options)
     {
         foreach (var (policy, roles) in RolesByPolicy)
         {
-            options.AddPolicy(policy, builder =>
-            {
-                if (enforce)
-                    // Sin token → 401 (no sé quién eres). Con token pero sin el rol → 403 (sé quién eres, no puedes).
-                    builder.RequireAuthenticatedUser().RequireRole(roles);
-                else
-                    builder.RequireAssertion(_ => true);
-            });
+            // Sin token → 401 (no sé quién eres). Con token pero sin el rol → 403 (sé quién eres, no puedes).
+            options.AddPolicy(policy, builder => builder.RequireAuthenticatedUser().RequireRole(roles));
         }
 
-        if (enforce)
-            options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+        options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
     }
 }

@@ -6,7 +6,6 @@ using ParcelFlow.Api.Endpoints;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Api.Security;
 using ParcelFlow.BuildingBlocks.Application.Security;
-using ParcelFlow.BuildingBlocks.Infrastructure.Security;
 using ParcelFlow.Modules.Deliveries.Application;
 using ParcelFlow.Modules.Deliveries.Infrastructure;
 using ParcelFlow.Modules.Shipments.Application;
@@ -27,21 +26,11 @@ var connectionString = builder.Configuration.GetConnectionString("ParcelFlow")
 // El reloj real. Los handlers piden TimeProvider; en los tests se cambia por FakeTimeProvider.
 builder.Services.AddSingleton(TimeProvider.System);
 
-// Interruptor de autenticación. Si falta la variable vale true (fail-closed): olvidarla deja la
-// API cerrada, nunca abierta. Render lo pone a false hasta que el front tenga login (fase 6).
-var enforceAuth = builder.Configuration.GetValue("Auth:Enforce", defaultValue: true);
-
-// Usuario actual: el del JWT (Scoped, uno por petición) o, con el interruptor apagado, el usuario
-// fijo de la fase 2 (siempre Customer, nunca Admin). Los handlers solo ven ICurrentUser.
-if (enforceAuth)
-{
-    builder.Services.AddHttpContextAccessor();
-    builder.Services.AddScoped<ICurrentUser, JwtCurrentUser>();
-}
-else
-{
-    builder.Services.AddSingleton<ICurrentUser, FixedCurrentUser>();
-}
+// Usuario actual: el del JWT. Scoped = uno por petición (un Singleton guardaría el usuario de la
+// primera petición y se lo daría a todas). Los handlers solo ven ICurrentUser.
+// La autenticación no se puede apagar por configuración: no hay interruptor que olvidar en false.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, JwtCurrentUser>();
 
 // Módulos: la API no conoce handlers, repositorios ni DbContext; solo "enchufa" cada módulo.
 // Los tres comparten la misma base de datos (cada uno en su schema) y se hablan solo por eventos.
@@ -82,8 +71,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             RoleClaimType = "role",
         };
     });
-// Una política por acción; qué exige cada una depende del interruptor (ver Policies).
-builder.Services.AddAuthorization(options => Policies.Configure(options, enforceAuth));
+// Una política por acción (qué roles la pueden hacer) + deny by default (ver Policies).
+builder.Services.AddAuthorization(Policies.Configure);
 
 // Errores → respuestas ProblemDetails (RFC 9457), el formato estándar de error en HTTP.
 builder.Services.AddProblemDetails();
