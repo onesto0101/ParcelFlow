@@ -61,8 +61,14 @@ jobs:
           /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml"
           /d:sonar.exclusions="**/Migrations/**"
 
+      # -warnaserror:NU1901..NU1904 → un paquete con vulnerabilidad conocida (baja/moderada/alta/crítica)
+      # rompe el build. Repite la regla de Directory.Build.props A PROPÓSITO: si un revert borra ese
+      # archivo (pasó en el PR #11), la CI sigue bloqueando. Solo esos códigos: los NU1510 siguen siendo avisos.
+      # Aunque el restore va en otro paso, el build vuelve a emitir sus avisos, así que aquí basta.
       - name: Build
-        run: dotnet build ParcelFlow.slnx --no-restore --configuration Release
+        run: >
+          dotnet build ParcelFlow.slnx --no-restore --configuration Release
+          -warnaserror:NU1901,NU1902,NU1903,NU1904
 
       - name: Tests (con cobertura)
         run: >
@@ -75,3 +81,18 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: dotnet dotnet-sonarscanner end
+
+  # La imagen que despliega Render, construida en cada PR. Sin esto, un Dockerfile roto (pasó en el
+  # PR #6: faltaban las líneas COPY del módulo Users) solo se descubre al desplegar, ya en main.
+  # Job aparte: corre en paralelo con "back" y no alarga su tiempo.
+  # Solo build, sin push: quien construye y ejecuta la imagen en producción es Render, no la CI.
+  docker:
+    name: Docker (build de la imagen)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build de la imagen
+        run: docker build --tag parcelflow-api:ci Back
