@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/shared/api/http'
+import { Roles } from '@/shared/auth/roles'
+import { hasRole, useSession } from '@/shared/auth/session'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusBadge } from '@/shared/components/StatusBadge'
@@ -120,6 +122,11 @@ function TrackingResult({ trackingNumber }: { trackingNumber: string }) {
 }
 
 function CurrentStatusCard({ tracking }: { tracking: Tracking }) {
+  // Página pública: lo que ve cada uno depende de quién es (ocultar es UX; la API exige
+  // Admin para registrar movimientos y sesión para el detalle, que trae datos personales).
+  const session = useSession()
+  const isAdmin = hasRole(session, Roles.Admin)
+
   return (
     <Card>
       <CardHeader>
@@ -148,19 +155,21 @@ function CurrentStatusCard({ tracking }: { tracking: Tracking }) {
           </div>
         </dl>
 
-        <div className="flex flex-col gap-2 border-t pt-4">
-          <RegisterMovementDialog tracking={tracking} />
-          {!tracking.isFinal && tracking.nextManualStatuses.length === 0 && (
-            <p className="text-xs text-muted-foreground">
-              El siguiente paso lo registra el módulo de Entregas (asignar repartidor, confirmar o reportar un fallo).
-            </p>
-          )}
-          <Button asChild variant="outline">
-            <Link to={`/envios/${tracking.trackingNumber}`}>
-              <ExternalLinkIcon /> Ver detalle del envío
-            </Link>
-          </Button>
-        </div>
+        {session && (
+          <div className="flex flex-col gap-2 border-t pt-4">
+            {isAdmin && <RegisterMovementDialog tracking={tracking} />}
+            {isAdmin && !tracking.isFinal && tracking.nextManualStatuses.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                El siguiente paso lo registra el módulo de Entregas (asignar repartidor, confirmar o reportar un fallo).
+              </p>
+            )}
+            <Button asChild variant="outline">
+              <Link to={`/envios/${tracking.trackingNumber}`}>
+                <ExternalLinkIcon /> Ver detalle del envío
+              </Link>
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

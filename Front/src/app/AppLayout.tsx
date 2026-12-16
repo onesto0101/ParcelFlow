@@ -1,16 +1,29 @@
 import { useState, type FormEvent } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
-import { CompassIcon, LayoutGridIcon, PackageIcon, SearchIcon, TruckIcon, ArchiveIcon } from 'lucide-react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { CompassIcon, LayoutGridIcon, LogInIcon, LogOutIcon, PackageIcon, SearchIcon, TruckIcon, ArchiveIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { Roles } from '@/shared/auth/roles'
+import { endSession, hasRole, useSession, type Session } from '@/shared/auth/session'
 import { normalizeTrackingNumber } from '@/shared/lib/format'
 
+/**
+ * access: quién ve el enlace. Ocultarlo es UX (no llevar a una pantalla que dará 403),
+ * no seguridad: eso lo hacen las guardas de ruta y, de verdad, la API.
+ */
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutGridIcon, end: true },
-  { to: '/envios', label: 'Envíos', icon: TruckIcon, end: false },
-  { to: '/rastreo', label: 'Rastreo', icon: CompassIcon, end: false },
-  { to: '/entregas', label: 'Entregas', icon: ArchiveIcon, end: false },
-]
+  { to: '/', label: 'Dashboard', icon: LayoutGridIcon, end: true, access: Roles.Admin },
+  { to: '/envios', label: 'Envíos', icon: TruckIcon, end: false, access: 'session' },
+  { to: '/rastreo', label: 'Rastreo', icon: CompassIcon, end: false, access: 'public' },
+  { to: '/entregas', label: 'Entregas', icon: ArchiveIcon, end: false, access: Roles.Admin },
+] as const
+
+function canSee(access: (typeof NAV_ITEMS)[number]['access'], session: Session | null) {
+  if (access === 'public') return true
+  if (access === 'session') return session !== null
+  return hasRole(session, access)
+}
 
 /**
  * Estructura que comparten todas las páginas: barra lateral + barra superior.
@@ -31,6 +44,8 @@ export function AppLayout() {
 }
 
 function Sidebar() {
+  const session = useSession()
+
   return (
     <aside className="sticky top-0 flex h-svh w-60 shrink-0 flex-col border-r bg-sidebar">
       <div className="flex h-16 items-center gap-2.5 border-b px-5">
@@ -44,7 +59,7 @@ function Sidebar() {
       </div>
 
       <nav className="flex flex-col gap-1 p-3">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {NAV_ITEMS.filter((item) => canSee(item.access, session)).map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -69,14 +84,16 @@ function Sidebar() {
 
 function Topbar() {
   const navigate = useNavigate()
+  const session = useSession()
   const [query, setQuery] = useState('')
 
-  // Buscador global: escribir una guía y Enter lleva directo al detalle del envío.
+  // Buscador global: con sesión lleva al detalle del envío; sin sesión, al rastreo público
+  // (el detalle trae datos personales y exige login).
   function onSubmit(event: FormEvent) {
     event.preventDefault()
     const trackingNumber = normalizeTrackingNumber(query)
     if (!trackingNumber) return
-    navigate(`/envios/${trackingNumber}`)
+    navigate(session ? `/envios/${trackingNumber}` : `/rastreo/${trackingNumber}`)
     setQuery('')
   }
 
@@ -93,15 +110,36 @@ function Topbar() {
         />
       </form>
 
-      <div className="flex items-center gap-3">
-        <div className="flex size-9 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
-          OP
-        </div>
-        <div className="text-sm leading-tight">
-          <div className="font-semibold">Operador</div>
-          <div className="text-muted-foreground">ParcelFlow</div>
-        </div>
-      </div>
+      {session ? (
+        <UserMenu session={session} />
+      ) : (
+        <Button asChild variant="outline">
+          <Link to="/login">
+            <LogInIcon /> Iniciar sesión
+          </Link>
+        </Button>
+      )}
     </header>
+  )
+}
+
+function UserMenu({ session }: { session: Session }) {
+  const isAdmin = hasRole(session, Roles.Admin)
+
+  // endSession vacía token y caché. Si la página actual es protegida, RequireAuth manda a /login;
+  // si es pública (/rastreo) se queda donde está, ya como visitante.
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex size-9 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground uppercase">
+        {session.email.slice(0, 2)}
+      </div>
+      <div className="text-sm leading-tight">
+        <div className="font-semibold">{session.email}</div>
+        <div className="text-muted-foreground">{isAdmin ? 'Administrador' : 'Cliente'}</div>
+      </div>
+      <Button variant="ghost" size="icon" onClick={endSession} aria-label="Cerrar sesión" title="Cerrar sesión">
+        <LogOutIcon />
+      </Button>
+    </div>
   )
 }
