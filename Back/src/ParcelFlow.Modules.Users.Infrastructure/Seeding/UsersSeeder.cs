@@ -24,8 +24,8 @@ internal sealed class UsersSeeder(
     IConfiguration configuration,
     ILogger logger)
 {
-    // Literal y no FixedCurrentUser.FixedUserId: esa clase desaparece en la fase 6.
-    // Debe coincidir con el literal de la migración AddShipmentCustomerId.
+    // Debe coincidir con el literal de la migración AddShipmentCustomerId: es el dueño de los
+    // envíos creados antes de existir el login (la migración se los asignó al rellenar la columna).
     public static readonly Guid CustomerId = Guid.Parse("7cd11434-436d-4dc3-93bf-beee4df5d6be");
     public static readonly Guid AdminId = Guid.Parse("ae78f08f-607a-443c-95f3-2baf14e06fb4");
 

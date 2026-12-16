@@ -29,10 +29,6 @@ public sealed class ParcelFlowApiFactory : WebApplicationFactory<Program>, IAsyn
         builder.UseSetting("ConnectionStrings:ParcelFlow", _postgres.GetConnectionString());
         builder.UseSetting("Cors:AllowedOrigins:0", FrontendOrigin);
 
-        // Los tests prueban la seguridad REAL (la de la fase 6), no el modo transición:
-        // appsettings.Development.json lo apaga para trabajar en local, aquí se vuelve a encender.
-        builder.UseSetting("Auth:Enforce", "true");
-
         // Clave JWT aleatoria por ejecución: sin ella la API no arranca (ValidateOnStart).
         // No es un secreto que haya que guardar: los tokens solo viven lo que dura el test,
         // así que no hace falta ningún GitHub Secret y funciona igual en PRs desde forks.
