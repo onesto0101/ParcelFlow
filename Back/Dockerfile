@@ -4,7 +4,9 @@
 # Multi-stage: la etapa "build" tiene el SDK completo (~800 MB) para compilar;
 # la imagen final solo lleva el runtime de ASP.NET y la app publicada (~250 MB).
 
-FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+# Imágenes fijadas por digest (como las acciones por SHA): el mismo commit construye siempre la misma base.
+# La etiqueta 11.0 queda para leerla; manda el digest. Dependabot (ecosistema docker) propone el digest nuevo.
+FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS build
 WORKDIR /src
 
 # 1) Primero solo los .csproj y restore: Docker cachea esta capa y, si no cambian
@@ -36,7 +38,7 @@ RUN dotnet restore src/ParcelFlow.Api/ParcelFlow.Api.csproj
 COPY src/ src/
 RUN dotnet publish src/ParcelFlow.Api/ParcelFlow.Api.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0@sha256:5cc5fe85eb117efd296c76547c44d24ff2aea1e90000a881f0a1c15748efda60 AS final
 WORKDIR /app
 COPY --from=build /app .
 
