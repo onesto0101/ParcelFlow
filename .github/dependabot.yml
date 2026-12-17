@@ -1,0 +1,60 @@
+# Dependabot "version updates": PRs semanales para mantener las dependencias al día.
+# Los arreglos de VULNERABILIDADES no esperan a este calendario: los abre "Dependabot security updates"
+# (activado en Settings → Advanced Security), en cuanto hay alerta con versión parcheada, un PR por alerta.
+# Los PRs que abre Dependabot pasan por la misma CI (Back, Docker, Sonar) y nadie los fusiona sin revisar.
+version: 2
+
+updates:
+  # Back: paquetes NuGet de todos los proyectos de la solución (Back/ParcelFlow.slnx).
+  - package-ecosystem: nuget
+    directory: /Back
+    schedule: &semanal
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Mexico_City
+    # Pocas a la vez: cada PR abierto es trabajo pendiente. Las de seguridad no cuentan para este límite.
+    open-pull-requests-limit: 3
+    groups:
+      # Menores y parches en UN solo PR por semana. Las mayores (posibles cambios que rompen)
+      # quedan fuera del grupo, así que llegan cada una en su propio PR, para revisarlas aparte.
+      nuget-menores:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Front: paquetes npm (Front/package.json + package-lock.json).
+  - package-ecosystem: npm
+    directory: /Front
+    schedule: *semanal
+    open-pull-requests-limit: 3
+    groups:
+      npm-menores:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Acciones de .github/workflows. Están fijadas por SHA: sin esto nadie las actualizaría nunca.
+  # Dependabot cambia el SHA y también el comentario "# vX.Y.Z" de al lado.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: *semanal
+    open-pull-requests-limit: 3
+    groups:
+      actions-menores:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "ci(deps)"
+
+  # Imágenes base del Dockerfile (sdk y aspnet), fijadas por digest. Las security updates NO cubren
+  # imágenes de contenedor, así que los parches de la imagen solo llegan por aquí: Dependabot abre
+  # un PR cuando la etiqueta 11.0 apunta a un digest nuevo.
+  - package-ecosystem: docker
+    directory: /Back
+    schedule: *semanal
+    open-pull-requests-limit: 3
+    groups:
+      docker-menores:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
