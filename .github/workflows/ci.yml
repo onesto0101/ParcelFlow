@@ -15,6 +15,13 @@ jobs:
     name: Back (build + tests + Sonar)
     runs-on: ubuntu-latest
 
+    # Los permisos a nivel de job REEMPLAZAN a los del workflow, por eso se repite contents: read.
+    # id-token: write → el job puede pedirle a GitHub un token OIDC firmado (dice qué repo y workflow es).
+    # No da acceso a nada del repo: solo sirve para identificarse ante Sonar.
+    permissions:
+      contents: read
+      id-token: write
+
     defaults:
       run:
         working-directory: Back
@@ -50,9 +57,19 @@ jobs:
       - name: Restore
         run: dotnet restore ParcelFlow.slnx
 
+      # Análisis secretless: no hay SONAR_TOKEN guardado en GitHub. La acción cambia el token OIDC del
+      # job por un token de Sonar que solo puede analizar este proyecto y caduca a los 30 min (la CI tarda ~2).
+      # export-env: false → el token NO va al entorno de todos los pasos (build y tests ejecutan código de
+      # dependencias); se pasa a mano solo a "Sonar begin" y "Sonar end".
+      - name: Sonar (token de análisis por OIDC)
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        with:
+          export-env: false
+
       - name: Sonar begin
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
         run: >
           dotnet dotnet-sonarscanner begin
           /k:"onesto0101_ParcelFlow"
@@ -79,7 +96,7 @@ jobs:
       - name: Sonar end
         if: always() # aunque fallen los tests, que Sonar publique el análisis
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
         run: dotnet dotnet-sonarscanner end
 
   # La imagen que despliega Render, construida en cada PR. Sin esto, un Dockerfile roto (pasó en el
