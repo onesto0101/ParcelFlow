@@ -8,7 +8,7 @@ updates:
   # Back: paquetes NuGet de todos los proyectos de la solución (Back/ParcelFlow.slnx).
   - package-ecosystem: nuget
     directory: /Back
-    schedule: &semanal
+    schedule:
       interval: weekly
       day: monday
       time: "08:00"
@@ -26,7 +26,11 @@ updates:
   # Front: paquetes npm (Front/package.json + package-lock.json).
   - package-ecosystem: npm
     directory: /Front
-    schedule: *semanal
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Mexico_City
     open-pull-requests-limit: 3
     groups:
       npm-menores:
@@ -38,7 +42,11 @@ updates:
   # Dependabot cambia el SHA y también el comentario "# vX.Y.Z" de al lado.
   - package-ecosystem: github-actions
     directory: /
-    schedule: *semanal
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Mexico_City
     open-pull-requests-limit: 3
     groups:
       actions-menores:
@@ -51,7 +59,11 @@ updates:
   # un PR cuando la etiqueta 11.0 apunta a un digest nuevo.
   - package-ecosystem: docker
     directory: /Back
-    schedule: *semanal
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Mexico_City
     open-pull-requests-limit: 3
     groups:
       docker-menores:
